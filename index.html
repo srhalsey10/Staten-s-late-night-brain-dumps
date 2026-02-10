@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Valentine?</title>
+  <style>
+    :root{
+      --bg1:#ffd6e5;
+      --bg2:#fff0f6;
+      --card:#fff5fa;
+      --border:#ff8fab;
+      --arena:#ffe3ee;
+      --arenaBorder:#ff5d8f;
+      --text:#5a0f2e;
+      --muted:#7a294f;
+      --yes:#22c55e;
+      --no:#ef4444;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% 10%, #fff 0%, transparent 60%),
+        radial-gradient(900px 500px at 80% 20%, #fff 0%, transparent 55%),
+        linear-gradient(140deg, var(--bg1), var(--bg2));
+      overflow:hidden;
+    }
+
+    /* floating hearts background */
+    .hearts{
+      position:fixed; inset:0;
+      pointer-events:none;
+      opacity:.25;
+      filter: blur(.2px);
+    }
+    .heart{
+      position:absolute;
+      font-size: clamp(14px, 2.2vw, 26px);
+      animation: floatUp linear infinite;
+      transform: translateY(120vh);
+      user-select:none;
+    }
+    @keyframes floatUp{
+      from{ transform: translateY(120vh) translateX(0) rotate(0deg); opacity:0; }
+      10%{ opacity:1; }
+      to{ transform: translateY(-20vh) translateX(var(--drift)) rotate(360deg); opacity:0; }
+    }
+
+    /* centered layout */
+    .wrap{
+      height:100%;
+      display:grid;
+      place-items:center;
+      padding:24px;
+    }
+
+    .card{
+      width:min(880px, 94vw);
+      background:rgba(255,245,250,.92);
+      border:2px solid rgba(255,143,171,.65);
+      box-shadow:
+        0 20px 60px rgba(90, 15, 46, .18),
+        0 2px 0 rgba(255,255,255,.6) inset;
+      border-radius:24px;
+      padding:22px;
+      position:relative;
+      backdrop-filter: blur(8px);
+    }
+
+    .title{
+      margin:6px 0 4px;
+      font-weight:800;
+      font-size: clamp(22px, 3.2vw, 34px);
+      letter-spacing:.2px;
+      text-align:center;
+    }
+    .subtitle{
+      margin:0 0 8px;
+      text-align:center;
+      color:var(--muted);
+      font-size: clamp(14px, 1.8vw, 17px);
+    }
+    .msg{
+      margin:0 0 14px;
+      text-align:center;
+      font-weight:700;
+      min-height:1.4em;
+    }
+
+    .arena{
+      position:relative;
+      height: min(320px, 42vh);
+      background: linear-gradient(180deg, rgba(255,227,238,.9), rgba(255,214,229,.85));
+      border:2px solid rgba(255,93,143,.7);
+      border-radius:18px;
+      overflow:hidden;
+      display:block;
+    }
+
+    /* confetti canvas overlays arena */
+    canvas#confetti{
+      position:absolute; inset:0;
+      width:100%; height:100%;
+      pointer-events:none;
+    }
+
+    .btn{
+      position:absolute;
+      padding:14px 22px;
+      border:none;
+      border-radius:16px;
+      font-weight:800;
+      font-size:18px;
+      cursor:pointer;
+      box-shadow: 0 10px 24px rgba(90, 15, 46, .18);
+      transition: transform .08s ease, filter .12s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active{ transform: scale(.98) }
+    .btn:hover{ filter: brightness(1.03) }
+
+    #yes{
+      background: var(--yes);
+      color:#07180d;
+    }
+    #no{
+      background: var(--no);
+      color:#2a0707;
+    }
+
+    /* tiny footer hint */
+    .hint{
+      margin-top:10px;
+      text-align:center;
+      font-size:12px;
+      color:rgba(90,15,46,.65);
+    }
+  </style>
+</head>
+<body>
+  <!-- floating hearts -->
+  <div class="hearts" id="hearts"></div>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="title">💌 Quick question…</div>
+      <div class="subtitle" id="question">Will you be my Valentine?</div>
+      <div class="msg" id="msg"></div>
+
+      <div class="arena" id="arena">
+        <canvas id="confetti"></canvas>
+
+        <button class="btn" id="yes">YES 💘</button>
+        <button class="btn" id="no">NO 🙅</button>
+      </div>
+
+      <div class="hint">Tip: works great on iPad — just tap the buttons 😄</div>
+    </div>
+  </div>
+
+  <script>
+    // -----------------------------
+    // Background hearts
+    // -----------------------------
+    (function makeHearts(){
+      const hearts = document.getElementById("hearts");
+      const colors = ["#ff4d6d","#ff758f","#ff8fab","#c9184a","#b5179e"];
+      const count = 18;
+
+      for(let i=0;i<count;i++){
+        const s = document.createElement("div");
+        s.className = "heart";
+        s.textContent = "❤";
+        s.style.left = Math.random()*100 + "vw";
+        s.style.animationDuration = (10 + Math.random()*10) + "s";
+        s.style.animationDelay = (-Math.random()*12) + "s";
+        s.style.setProperty("--drift", (Math.random()*120 - 60) + "px");
+        s.style.color = colors[Math.floor(Math.random()*colors.length)];
+        s.style.opacity = (0.15 + Math.random()*0.35).toFixed(2);
+        hearts.appendChild(s);
+      }
+    })();
+
+    // -----------------------------
+    // Runaway NO button + layout
+    // -----------------------------
+    const ARENA_PAD = 18;
+    const DODGE_RADIUS = 130;
+
+    const arena = document.getElementById("arena");
+    const yesBtn = document.getElementById("yes");
+    const noBtn  = document.getElementById("no");
+    const msg = document.getElementById("msg");
+
+    function rect(el){ return el.getBoundingClientRect(); }
+    function dist(x1,y1,x2,y2){ return Math.hypot(x1-x2, y1-y2); }
+    function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+    function arenaBox(){
+      const a = rect(arena);
+      return {w:a.width, h:a.height, left:a.left, top:a.top};
+    }
+
+    function size(el){
+      const r = rect(el);
+      return {w:r.width, h:r.height};
+    }
+
+    function place(el, x, y){
+      el.style.left = x + "px";
+      el.style.top  = y + "px";
+    }
+
+    function randomPos(btnW, btnH){
+      const {w,h} = arenaBox();
+      const x = Math.floor(Math.random() * Math.max(1, (w - btnW - 2*ARENA_PAD))) + ARENA_PAD;
+      const y = Math.floor(Math.random() * Math.max(1, (h - btnH - 2*ARENA_PAD))) + ARENA_PAD;
+      return {x,y};
+    }
+
+    function centerOf(el){
+      const r = el.getBoundingClientRect();
+      const a = arena.getBoundingClientRect();
+      // center relative to arena coords
+      return { x: (r.left - a.left) + r.width/2, y: (r.top - a.top) + r.height/2 };
+    }
+
+    function layoutButtons(){
+      const {w,h} = arenaBox();
+      const ys = size(yesBtn);
+      const ns = size(noBtn);
+
+      const xYes = clamp(w*0.30 - ys.w/2, ARENA_PAD, w - ys.w - ARENA_PAD);
+      const yYes = clamp(h*0.58 - ys.h/2, ARENA_PAD, h - ys.h - ARENA_PAD);
+      place(yesBtn, xYes, yYes);
+
+      const xNo  = clamp(w*0.70 - ns.w/2, ARENA_PAD, w - ns.w - ARENA_PAD);
+      const yNo  = clamp(h*0.58 - ns.h/2, ARENA_PAD, h - ns.h - ARENA_PAD);
+      place(noBtn, xNo, yNo);
+    }
+
+    function moveNoAway(mx, my){
+      const {w,h} = arenaBox();
+      const ns = size(noBtn);
+
+      let best = {x: parseFloat(noBtn.style.left)||ARENA_PAD, y: parseFloat(noBtn.style.top)||ARENA_PAD, d:-1};
+
+      for(let i=0;i<40;i++){
+        const p = randomPos(ns.w, ns.h);
+        const cx = p.x + ns.w/2;
+        const cy = p.y + ns.h/2;
+        const d  = dist(mx,my,cx,cy);
+
+        if(d > best.d) best = {x:p.x, y:p.y, d};
+
+        if(d >= DODGE_RADIUS){
+          place(noBtn, p.x, p.y);
+          return;
+        }
+      }
+      place(noBtn, best.x, best.y);
+    }
+
+    // Pointer move within arena
+    function onPointerMove(e){
+      const a = arena.getBoundingClientRect();
+      const mx = e.clientX - a.left;
+      const my = e.clientY - a.top;
+      const c  = centerOf(noBtn);
+
+      if(dist(mx,my,c.x,c.y) < DODGE_RADIUS){
+        moveNoAway(mx,my);
+      }
+    }
+
+    arena.addEventListener("pointermove", onPointerMove, {passive:true});
+
+    // Keep buttons positioned on resize/orientation changes
+    const ro = new ResizeObserver(() => layoutButtons());
+    ro.observe(arena);
+    window.addEventListener("resize", layoutButtons);
+
+    // Initial placement (after layout)
+    requestAnimationFrame(layoutButtons);
+
+    // -----------------------------
+    // Confetti (canvas)
+    // -----------------------------
+    const canvas = document.getElementById("confetti");
+    const ctx = canvas.getContext("2d");
+
+    function fitCanvas(){
+      const r = arena.getBoundingClientRect();
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(r.width * dpr);
+      canvas.height = Math.floor(r.height * dpr);
+      canvas.style.width = r.width + "px";
+      canvas.style.height = r.height + "px";
+      ctx.setTransform(dpr,0,0,dpr,0,0); // draw in CSS pixels
+    }
+    fitCanvas();
+    window.addEventListener("resize", fitCanvas);
+    ro.observe(arena);
+
+    let particles = [];
+    let animating = false;
+
+    function burst(x, y, n=180){
+      const colors = ["#ff4d6d","#ffd166","#06d6a0","#4cc9f0","#b5179e","#ff8fab"];
+      for(let i=0;i<n;i++){
+        const kind = Math.random() < 0.22 ? "heart" : "confetti";
+        particles.push({
+          x, y,
+          vx: (Math.random()*8 - 4),
+          vy: (Math.random()*-7 - 4),
+          g: 0.18 + Math.random()*0.18,
+          size: 4 + Math.random()*6,
+          rot: Math.random()*Math.PI*2,
+          vr: (Math.random()*0.25 - 0.125),
+          life: 70 + Math.random()*50,
+          color: colors[Math.floor(Math.random()*colors.length)],
+          kind
+        });
+      }
+      if(!animating){
+        animating = true;
+        requestAnimationFrame(tick);
+      }
+    }
+
+    function drawHeart(px, py, s, color){
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(s/18, s/18);
+      ctx.fillStyle = color;
+
+      // simple heart path
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.bezierCurveTo(0, -6, -14, -6, -14, 6);
+      ctx.bezierCurveTo(-14, 14, -6, 18, 0, 24);
+      ctx.bezierCurveTo(6, 18, 14, 14, 14, 6);
+      ctx.bezierCurveTo(14, -6, 0, -6, 0, 6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function tick(){
+      ctx.clearRect(0,0,canvas.clientWidth, canvas.clientHeight);
+
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+
+      particles = particles.filter(p => p.life > 0 && p.y < h + 80);
+
+      for(const p of particles){
+        p.vy += p.g;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        p.life -= 1;
+
+        const alpha = Math.max(0, Math.min(1, p.life / 90));
+        ctx.globalAlpha = alpha;
+
+        if(p.kind === "heart"){
+          drawHeart(p.x, p.y, p.size*2.2, p.color);
+        } else {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size/2, -p.size/2, p.size, p.size*0.7);
+          ctx.restore();
+        }
+      }
+      ctx.globalAlpha = 1;
+
+      if(particles.length){
+        requestAnimationFrame(tick);
+      } else {
+        animating = false;
+      }
+    }
+
+    // -----------------------------
+    // Button actions
+    // -----------------------------
+    function yesCenterInArena(){
+      const a = arena.getBoundingClientRect();
+      const r = yesBtn.getBoundingClientRect();
+      return { x: (r.left - a.left) + r.width/2, y: (r.top - a.top) + r.height/2 };
+    }
+
+    yesBtn.addEventListener("click", () => {
+      msg.textContent = "YAYYYYYYYY!!!!!! 💖💖💖";
+      const c = yesCenterInArena();
+      burst(c.x, c.y, 220);
+    });
+
+    noBtn.addEventListener("click", () => {
+      msg.textContent = "HOW did you click that?? 🤨";
+    });
+
+    // Make the NO button dodge on first touch too (helps on iPad)
+    noBtn.addEventListener("pointerenter", (e) => {
+      const a = arena.getBoundingClientRect();
+      const mx = e.clientX - a.left;
+      const my = e.clientY - a.top;
+      moveNoAway(mx, my);
+    });
+  </script>
+</body>
+</html>
